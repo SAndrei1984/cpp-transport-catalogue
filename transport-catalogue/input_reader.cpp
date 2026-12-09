@@ -46,6 +46,25 @@ std::vector<std::string_view> Split(std::string_view string, char delim) {
     return result;
 }
 
+std::unordered_map<std::string, uint64_t> SplitStopDistanses(std::string_view stops_and_distances) {
+    auto end_of_coordinates = stops_and_distances.find(',', stops_and_distances.find(',') + 1);
+
+    std::unordered_map<std::string, uint64_t> split_stop_names_and_distances;
+    if(end_of_coordinates == stops_and_distances.npos) {
+        return split_stop_names_and_distances;
+    }
+    auto vec_distance_and_stop_name = Split(stops_and_distances.substr(end_of_coordinates + 1), ',');
+    for(auto stop : vec_distance_and_stop_name) {
+        auto m_pos = stop.find('m');
+        auto distance_sv = stop.substr(0, m_pos);
+        auto first_letter_of_stop_name = stop.find_first_not_of(' ', stop.find(' ', stop.find(' ') + 1));
+        auto last_letter_of_stop_name = stop.find_last_not_of(' ');
+        auto stop_name_sv = stop.substr(first_letter_of_stop_name, last_letter_of_stop_name - first_letter_of_stop_name + 1);
+        split_stop_names_and_distances[std::string(stop_name_sv)] = std::stoull(std::string(distance_sv));
+    }
+    return split_stop_names_and_distances;
+}
+
 std::vector<std::string_view> ParseRoute(std::string_view route) {
     if (route.find('>') != route.npos) {
         return Split(route, '>');
@@ -55,6 +74,7 @@ std::vector<std::string_view> ParseRoute(std::string_view route) {
     results.insert(results.end(), std::next(stops.rbegin()), stops.rend());
     return results;
 }
+
 
 CommandDescription ParseCommandDescription(std::string_view line) {
     auto colon_pos = line.find(':');
@@ -81,7 +101,23 @@ void InputReader::ParseLine(std::string_view line) {
     }
 }
 
-double RouteLength(tansport_catalogue::TransportCatalogue& catalogue, std::vector<std::string_view> route) {
+void AddStopDistances(const std::vector<CommandDescription>& commands, tansport_catalogue::TransportCatalogue& catalogue) {
+    for(auto& command : commands) {
+        if(command.command == "Stop") {
+            auto next_stop_name_vs_distances = SplitStopDistanses(command.description);
+            auto current_stop = command.id;
+            for(auto& [stop_name, distance] : next_stop_name_vs_distances) {
+                auto next_stop = stop_name;
+                catalogue.AddStopDistance(current_stop, next_stop, distance);
+                if(catalogue.GetStopDistance(next_stop, current_stop) == std::nullopt) {
+                    catalogue.AddStopDistance(next_stop, current_stop, distance);
+                }
+            }
+        }
+    }
+}
+
+double GetRouteDistance(tansport_catalogue::TransportCatalogue& catalogue, std::vector<std::string_view> route) {
     double dist = 0;
     auto previous_stop_coord = catalogue.GetStop(route[0])->coordinates;
     for(int i = 1; i < route.size(); ++i) {
@@ -91,6 +127,17 @@ double RouteLength(tansport_catalogue::TransportCatalogue& catalogue, std::vecto
         previous_stop_coord.lng = curr_stop_coord.lng;
     }
     return dist;
+}
+
+uint64_t GetRouteLength(tansport_catalogue::TransportCatalogue& catalogue, std::vector<std::string_view>& route) {
+    uint64_t length = 0;
+    auto prev_stop = route[0];
+    for(size_t index = 1; index < route.size(); ++index) {
+        auto next_stop = route[index];
+        length += catalogue.GetStopDistance(prev_stop, next_stop).value();
+        prev_stop = next_stop;
+    }
+    return length;
 }
 
 void InputReader::ApplyCommands([[maybe_unused]] tansport_catalogue::TransportCatalogue& catalogue) const {
@@ -104,6 +151,8 @@ void InputReader::ApplyCommands([[maybe_unused]] tansport_catalogue::TransportCa
         stop.coordinates = ParseCoordinates(coordinates_string);
         catalogue.AddStop(stop);
     }
+        
+    AddStopDistances(commands_, catalogue);
 
     for(const auto& item : commands_){
         if(item.command == "Stop"s) {
@@ -115,46 +164,11 @@ void InputReader::ApplyCommands([[maybe_unused]] tansport_catalogue::TransportCa
         route.stop_names = ParseRoute(route_string);
         route.route_info.number_of_stops = route.stop_names.size();
         route.route_info.number_unique_stops = std::set<std::string_view>(route.stop_names.begin(), route.stop_names.end()).size();
-        route.route_info.route_length = RouteLength(catalogue, route.stop_names);
+        auto direct_distance = GetRouteDistance(catalogue, route.stop_names);
+        auto route_length = GetRouteLength(catalogue, route.stop_names);
+        route.route_info.curvature = route_length / direct_distance;
+        route.route_info.route_length = route_length;
         catalogue.AddRoute(route);
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 

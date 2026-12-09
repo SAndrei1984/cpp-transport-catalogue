@@ -21,7 +21,7 @@ void TransportCatalogue::AddRoute(Route& route) {
 
     for(const auto& stop: unique_stops) {
         if(pointers_to_all_stops_.contains(stop)) {
-            stop_info_[stop].routes_incl_stop.insert(routes_.back().route_name);
+           stop_info_[stop].insert(routes_.back().route_name);
         }
     }
 }
@@ -53,9 +53,29 @@ RouteInfo TransportCatalogue::GetRouteInfo(std::string_view route_name) const {
 const StopInfo& TransportCatalogue::GetStopInfo(std::string_view stop_name) const {
     const Stop* stop = GetStop(stop_name);
     if (stop == nullptr) {
-        throw std::out_of_range("Stop not found");
+        static const StopInfo stop_info;
+        return stop_info;
     }
     return stop_info_.at(stop_name);
+}
+
+void TransportCatalogue::AddStopDistance(std::string_view from_stop, std::string_view to_stop,  uint64_t distance) {
+        auto from = GetStop(from_stop);
+        auto to = GetStop(to_stop);
+        stop_distances_[{from, to}] = distance;
+    }
+
+std::optional<uint64_t> TransportCatalogue::GetStopDistance(std::string_view from_stop, std::string_view to_stop) {
+    auto from = GetStop(from_stop);
+    auto to = GetStop(to_stop);
+    if (!from || !to) {
+        return std::nullopt;
+    }
+    auto it = stop_distances_.find({from, to});
+    if(it == stop_distances_.end()) {
+        return std::nullopt;
+    }
+    return it->second;
 }
 
 }

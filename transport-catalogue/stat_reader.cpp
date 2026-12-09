@@ -31,7 +31,8 @@ void ParseAndPrintStat(const tansport_catalogue::TransportCatalogue& transport_c
             const tansport_catalogue::RouteInfo route_info = transport_catalogue.GetRouteInfo(request_parsed.id);
             output << request << ": " << route_info.number_of_stops << " stops on route, "
                << route_info.number_unique_stops << " unique stops, "
-               << std::setprecision(6) << route_info.route_length << " route length" << std::endl;
+               << route_info.route_length << " route length, "
+               << std::setprecision(6) << route_info.curvature << " curvature" << std::endl;
         }
     }
 
@@ -40,11 +41,11 @@ void ParseAndPrintStat(const tansport_catalogue::TransportCatalogue& transport_c
         if(stop_info == nullptr){
             output << request << ": not found" << std::endl;
         } else {
-            if((transport_catalogue.GetStopInfo(request_parsed.id)).routes_incl_stop.empty()) {
+            if((transport_catalogue.GetStopInfo(request_parsed.id)).empty()) {
                 output << request << ": no buses" << std::endl;
             } else {
                 output << request << ": buses";
-                for(const auto& route_name: (transport_catalogue.GetStopInfo(request_parsed.id)).routes_incl_stop){
+                for(const auto& route_name: transport_catalogue.GetStopInfo(request_parsed.id)){
                     output << " " << route_name;
                 }
                 output << std::endl;

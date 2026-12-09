@@ -1,12 +1,12 @@
 #include <iostream>
+#include <string>
+
 #include "input_reader.h"
 #include "stat_reader.h"
 
 using namespace std;
 
-int main()
-{
-
+int main() {
     tansport_catalogue::TransportCatalogue catalogue;
 
     int base_request_count;
@@ -29,6 +29,4 @@ int main()
         getline(cin, line);
         ParseAndPrintStat(catalogue, line, cout);
     }
-
-    return 0;
 }

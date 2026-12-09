@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include <string>
@@ -26,8 +25,7 @@ class InputReader {
 public:
     void ParseLine(std::string_view line);
     void ApplyCommands(tansport_catalogue::TransportCatalogue& catalogue) const;
-
+    
 private:
     std::vector<CommandDescription> commands_;
 };
-
