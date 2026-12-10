@@ -46,10 +46,10 @@ std::vector<std::string_view> Split(std::string_view string, char delim) {
     return result;
 }
 
-std::unordered_map<std::string, uint64_t> SplitStopDistanses(std::string_view stops_and_distances) {
+std::unordered_map<std::string, int> SplitStopDistanses(std::string_view stops_and_distances) {
     auto end_of_coordinates = stops_and_distances.find(',', stops_and_distances.find(',') + 1);
 
-    std::unordered_map<std::string, uint64_t> split_stop_names_and_distances;
+    std::unordered_map<std::string, int> split_stop_names_and_distances;
     if(end_of_coordinates == stops_and_distances.npos) {
         return split_stop_names_and_distances;
     }
@@ -60,7 +60,7 @@ std::unordered_map<std::string, uint64_t> SplitStopDistanses(std::string_view st
         auto first_letter_of_stop_name = stop.find_first_not_of(' ', stop.find(' ', stop.find(' ') + 1));
         auto last_letter_of_stop_name = stop.find_last_not_of(' ');
         auto stop_name_sv = stop.substr(first_letter_of_stop_name, last_letter_of_stop_name - first_letter_of_stop_name + 1);
-        split_stop_names_and_distances[std::string(stop_name_sv)] = std::stoull(std::string(distance_sv));
+        split_stop_names_and_distances[std::string(stop_name_sv)] = std::stoi(std::string(distance_sv));
     }
     return split_stop_names_and_distances;
 }
@@ -129,8 +129,8 @@ double GetRouteDistance(tansport_catalogue::TransportCatalogue& catalogue, std::
     return dist;
 }
 
-uint64_t GetRouteLength(tansport_catalogue::TransportCatalogue& catalogue, std::vector<std::string_view>& route) {
-    uint64_t length = 0;
+int GetRouteLength(tansport_catalogue::TransportCatalogue& catalogue, std::vector<std::string_view>& route) {
+    int length = 0;
     auto prev_stop = route[0];
     for(size_t index = 1; index < route.size(); ++index) {
         auto next_stop = route[index];

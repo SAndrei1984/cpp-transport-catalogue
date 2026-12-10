@@ -1,13 +1,12 @@
 #include "transport_catalogue.h"
 #include <optional>
-#include <stdexcept>
 
 using namespace std;
 
 namespace tansport_catalogue {
 
-void TransportCatalogue::AddStop(Stop& stop){
-    stops_.push_back(std::move(stop));
+void TransportCatalogue::AddStop(const Stop& stop){
+    stops_.push_back(stop);
     pointers_to_all_stops_[stops_.back().stop_name] = &stops_.back();
     stop_info_[stops_.back().stop_name] = {};
 }
@@ -42,7 +41,7 @@ const Route* TransportCatalogue::GetRoute(std::string_view route_name) const {
     return nullptr;
 }
 
-RouteInfo TransportCatalogue::GetRouteInfo(std::string_view route_name) const {
+RouteInfo TransportCatalogue::GetRouteInfo(std::string_view route_name) const{
     const Route* route = GetRoute(route_name);
     if(route != nullptr) {
         return (*pointers_to_all_routes_.at(route_name)).route_info;
@@ -59,13 +58,15 @@ const StopInfo& TransportCatalogue::GetStopInfo(std::string_view stop_name) cons
     return stop_info_.at(stop_name);
 }
 
-void TransportCatalogue::AddStopDistance(std::string_view from_stop, std::string_view to_stop,  uint64_t distance) {
+void TransportCatalogue::AddStopDistance(std::string_view from_stop, std::string_view to_stop, int distance) {
         auto from = GetStop(from_stop);
         auto to = GetStop(to_stop);
-        stop_distances_[{from, to}] = distance;
+        if(from && to) {
+            stop_distances_[{from, to}] = distance;
+        } 
     }
 
-std::optional<uint64_t> TransportCatalogue::GetStopDistance(std::string_view from_stop, std::string_view to_stop) {
+std::optional<int> TransportCatalogue::GetStopDistance(std::string_view from_stop, std::string_view to_stop) {
     auto from = GetStop(from_stop);
     auto to = GetStop(to_stop);
     if (!from || !to) {
